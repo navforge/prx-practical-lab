@@ -14,12 +14,12 @@ In this project, we will compute the **Single Point Positioning** solution, whic
 4. Improve accuracy using elevation-based strategies.
 
 📦**Deliverables**
-- Complete python module `src`
+- Complete python module `src/gnss.py`
 - Python script: `main_spp.py`
 - Updated powerpoint answer doc with plots and analysis
 
 ## 1.🧑‍💻Coding Tasks
-All functions shall be coded in the `src` module.
+All functions shall be coded in the `src/gnss.py` module.
 
 ### 1.1. Function: `obs_model_code(df, rx_pos, rx_clk=0)`
 **Summary:**
@@ -160,7 +160,7 @@ dx_est = gnss.wls(obs, obs_pred, jac, cov)
 ```
 
 ### 1.5. Script: `main_spp.py`
-Now, it is time to use all the functions added to the `src` in a script!
+Now, it is time to use all the functions added to the `src/gnss.py` module in a script!
 
 Create a script at the repository root named `main_spp.py` and write the code to compute the SPP solution on the `prx` file ` data/TLSE00FRA_R_20240010000_01D_30S_MO.csv.gz`.  
 Store the estimated position and clock bias for each epoch in a `pl.DataFrame` named `results` and having the columns `"epoch","pos_x","pos_y","pos_z","clk_b"`
@@ -178,9 +178,9 @@ The estimation algorithm has to be applied at each epoch, resulting in a 4-eleme
 ## 2.🔎Analyze the positioning results in the ENU frame
 Complete the powerpoint document by pasting figures and writing analyses.
 
-Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src_pandas` to compute, plot and characterize the position error in the East/North/Up frame.
+Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src/helpers.py` to compute, plot and characterize the position error in the East/North/Up frame.
 
-Additionally, the function `helpers.analyze_results` display various statistics on a `results` dataframe, and returns an **accuracy score** based on the average between the 50-th percentile and the 95-th percentile of the 3D position error.
+Additionally, the function `helpers.analyze_results` display various statistics fn a `results` dataframe, and returns an **accuracy score** based on the average between the 50-th percentile and the 95-th percentile of the 3D position error.
 
 Here is an example to visualize the score of your solution:
 ```python
@@ -192,9 +192,9 @@ helpers.analyze_results(results)  # display error stats and score
 ```
 
 ## 3. 📈Improve the SPP solution (optional)
-One of the main sources of errors in the observations are the atmospheric errors, which are larger when the satellite elevation is low.
+The main source of errors in the observations is the atmospheric errors, which are larger when the satellite elevation is low.
 
-💡Let us try to mitigate the effect of low-elevation satellite with 2 solutions:
+💡Let us try to mitigate the effect of low-elevation satellites with 2 solutions:
 - applying an elevation mask
 - down-weighting the observations at low elevation through the observation covariance matrix
 

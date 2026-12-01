@@ -21,7 +21,7 @@ Write a python module named `prx_tools.py` in the folder `src`, which contains t
 - Filters to keep only healthy satellites.
 
 **Args:**
-- `file: str`, contains the relative path to the gunzipped `prx` (with extension `.csv.gz`).
+- `file: str`, contains the relative path to the gzipped `prx` (with extension `.csv.gz`).
 - `constellation_filter: dict`, a dictionary with constellation letters ("G","R","E","C") as keys and a list of rinex 3 signal identifier as values. The default value is {"G": ["1C"]}, for GPS L1 C/A.
 - `health_filter: bool`, with a default value set to `True`.
 
