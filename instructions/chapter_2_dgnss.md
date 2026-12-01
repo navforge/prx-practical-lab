@@ -13,18 +13,18 @@ In this project, we will compute the **Differential GNSS** solution, which consi
 4. Compare SPP and DGNSS solutions.
 
 📦**Deliverables**
-- Complete python module `src`
+- Complete python module `src/gnss.py`
 - Python script: `main_dgnss.py`
 - Updated powerpoint answer doc with plots and analysis
 
 ## 1.🧑‍💻Coding Tasks
-All functions shall be coded in the `src` module.
+All functions shall be coded in the `src/gnss.py` module.
 
 ### 1.1.Function: `apply_differential_corrections( df_rover: pl.DataFrame, df_base: pl.DataFrame, pos_base: np.ndarray)`
 **Summary:**
 - Considering a *base* receiver with known position and a *rover* receiver, this function applies differential corrections using the following formula:
 $$C_{cor}^s=C_{rov}^s - (C_{bas}^s - geo_{bas}^s)$$
-  -  where $geo_{base}^s$ is the geometric distance between satellite $s$ and the base station.
+  -  where $geo_{bas}^s$ is the geometric distance between satellite $s$ and the base station.
 - Ensure differential corrections are applied only to matching observations (same constellation, PRN, signal type, and epoch).
 
 **Args:**
@@ -54,7 +54,7 @@ df_rover = gnss.apply_differential_corrections(df_rover, df_base, TLSG_2024001_E
 ```
 
 > 💡**Hints:**
-> - Add the geometric distance to `df_base`.
+> - Add the geometric distance as a new column to `df_base`.
 > - Join the 2 dataframes with `.join()` ([doc](https://docs.pola.rs/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html)), by considering the columns `["epoch", "constellation", "prn", "rnx_obs_identifier"]` as common index.
 > - Add the differentially-corrected pseudoranges as a new column.
 > - Return the dataframe with only the desired columns.
@@ -102,7 +102,7 @@ The DGNSS solution shall be recorded in a `results` dataframe containing the col
 ## 2.🔎Analysis Tasks
 Complete the powerpoint document by pasting figures and writing analyses.
 
-Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src` to compute, plot and characterize the position error in the East/North/Up frame.
+Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src/helpers.py` to compute, plot and characterize the position error in the East/North/Up frame.
 Use the function `helpers.analyze_results` to display various statistics on a `results` dataframe, and to compute the accuracy score for this solution.
 
 ❓ **Question to Answer:** Compare the DGNSS and the SPP solutions? How would you characterize the improvement?

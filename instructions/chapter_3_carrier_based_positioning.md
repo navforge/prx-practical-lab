@@ -12,9 +12,10 @@ In this project, we will compute a **Real-Time Kinematics** solution, which cons
 3. Analyze RTK accuracy and compare with SPP/DGNSS.
 
 ## 1.🧑‍💻Coding Tasks
+All functions shall be coded in the `src/gnss.py` module.
 ### 1.1. Function: `apply_differential_correction(df_rover: pl.DataFrame, df_base: pl.DataFrame, pos_base: np.ndarray)`
 **Summary:**
-- Modify your function `apply_differential_correction` of the `src` module to apply the differential corrections to the rover observations.
+- Modify your function `apply_differential_correction` of the `src` module to apply the differential corrections to the carrier observations of the rover.
 - Add a new column `L_obs_corr_m` to the `df_rover` dataframe.
 
 **Test:**
@@ -25,17 +26,17 @@ uv run pytest tests/test_chapter2.py::test_differential_code_corrections
 ```
 
 > 💡**Hint:**
-> - The original carrier observations are expressed in units of cycles. To convert them to meters, you need to multiply by the carrier wavelength. You can use the value of the speed of light stored in `src_polars.constants.C_LIGHT_MPS` and the carrier frequency contained in the column `carrier_frequency_hz` of the dataframe.
+> - The original carrier observations are expressed in units of cycles. To convert them to meters, you need to multiply by the carrier wavelength. You can use the value of the speed of light stored in `src.constants.C_LIGHT_MPS` and the carrier frequency contained in the column `carrier_frequency_hz` of the dataframe.
 > - Make sure that if a carrier observation is absent at one of the 2 receivers, it is dropped from the resulting dataframe, by means of `.filter()` and `.is_nan()`.
 
 ### 1.2. Function: `combine_lli(df_rover: pl.DataFrame, df_base: pl.DataFrame)`
-One challenge of using carrier phase observations is the occurrence of **cycle slips**, occurring due to challenging tracking conditions.
+One challenge of using carrier phase observations is the presence of **cycle slips**, occurring due to challenging tracking conditions.
 
 GNSS receivers implement a cycle slip detection process, whose output is recorded in the `LLI` column (for **Loss of Lock Indicator**).
 
 When combining observations from 2 different receivers, we have to take into account the cycle slips detected in both receivers.
 
-In the module `src`, write a function `combine_lli`.
+In the module `src/gnss.py`, write a function `combine_lli`.
 
 **Summary:**
 - The `LLI` value is `1` if a cycle slip has been detected, `0` if not, and `None` if the carrier observation is absent.
@@ -63,16 +64,16 @@ uv run pytest tests/test_chapter1.py::test_combine_lli
 ### 1.3. Find epochs intervals without loss of lock
 We will compute the RTK solution over a batch of epochs where no cycle slips have occurred. To do so, we need to determine sequence of epochs where there are no cycle slips, and choose the longest ones.
 
-This is performed by the function `find_clean_intervals` of the module `src`.
+This is performed by the function `find_clean_intervals` of the module `src/helpers.py`.
 
 Example of function call:
 
 ```python
 import src.helpers as helpers
 
-# determine intervals without LLI
+# determine the 5 longest intervals without LLI
 clean_intervals = helpers.find_clean_intervals(df_rover, 5)
-# select the longest interval
+# select the longest interval without LLI
 df_clean = df_rover.filter(
     (pl.col("epoch") >= clean_intervals.item(0, "start"))
     & (pl.col("epoch") <= clean_intervals.item(0, "end"))
@@ -81,7 +82,7 @@ df_clean = df_rover.filter(
 
 ### 1.4. Function: `obs_model_corrected_carrier(df, rx_pos, rx_clk=0, amb=None)`
 **Summary:**
-- The corrected carrier observations is: $L_{cor}^s = \lVert \mathbf{r}_{rx} - \mathbf{r}^{sat}\rVert + {dt}_{rx}+N^s$
+- The corrected carrier observations is: $L_{cor}^s = \lVert \mathbf{r}_{rx} - \mathbf{r}^{sat}\rVert + {dt}_{rx}+n^s$
 
 **Args:**
 - `df: pl.DataFrame`, a dataframe loaded from a `prx` file for the rover receiver.
@@ -116,9 +117,9 @@ $$\mathbf{y} = [\mathbf{C}_1, \mathbf{L}_1, ... , \mathbf{C}_N, \mathbf{L}_N]^T$
 - $\mathbf{C}_k$ is the corrected code observation vector at epoch $k$
 - $\mathbf{L}_k$ is the corrected carrier observation vector at epoch $k$
 
-In the module `src`, write the functions `jacobian_code_batch` and `jacobian_carrier_batch`.
+In the module `src/gnss.py`, write the functions `jacobian_code_batch` and `jacobian_carrier_batch`.
 
-**Functions:**`jacobian_code_batch(df, rx_pos, idx_epoch, n_epoch, prns)` and `jacobian_carrier_batch(df, rx_pos, idx_epoch, n_epoch, prns)`
+**Functions:** `jacobian_code_batch(df, rx_pos, idx_epoch, n_epoch, prns)` and `jacobian_carrier_batch(df, rx_pos, idx_epoch, n_epoch, prns)`
 
 **Summary:**
 - Each function will compute the Jacobian matrix of the corresponding observation vector at epoch $k$ ($\mathbf{C}_k$ or $\mathbf{L}_k$) wrt to the whole observation vector $\mathbf{x}$.
@@ -139,7 +140,10 @@ uv run pytest tests/test_chapter3.py::test_jacobian_code_batch
 uv run pytest tests/test_chapter3.py::test_jacobian_carrier_batch
 ```
 > 💡**Hint:**
-> - Create the different blocks of the jacobian wrt to each group of states (xyzt at each epoch and ambiguities) and then concatenate them using `np.concat([arr1, ..., arrN], axis=1)` (horizontal stack). 
+> - Create the different blocks of the jacobian wrt to each group of states (xyzt at each epoch and ambiguities) and then concatenate them using `np.concat([arr1, ..., arrN], axis=1)` (horizontal stack).
+> - For the considered epoch, the jacobian corresponding to the states at this epoch can be computed using the existing jacobian function.
+> - For the other epochs, the jacobian shall be equal to 0.
+> - The jacobian of the code observation wrt the ambiguities shall be equal to 0. 
 
 **Example Usage:**
 
@@ -187,7 +191,7 @@ The pseudo-code for such function is:
 
 > 💡Hint:
 > - When stacking (predicted) observation vectors and Jacobian matrices, use `np.concat(..., axis=0)` (vertical stack).
-> - When stacking the observation covariance matrices, you can use `scipy.linalg.block_diag(*[arr1, arr2, ...])` (diagonal stack). This requires to import `scipy`.
+> - When stacking the observation covariance matrices, you can use `scipy.linalg.block_diag(*[arr1, arr2, ...])` (diagonal stack). This requires to import the package `scipy`.
 
 ### 1.7. Compute the RTK batch solution for several clean intervals
 Modify your script `main_rtk.py` to process the 5 longest clean intervals, in order to have a significant number of estimation epochs (at least 1,000 epochs).
@@ -195,7 +199,7 @@ Modify your script `main_rtk.py` to process the 5 longest clean intervals, in or
 ## 2.🔍Analysis Tasks
 Complete the powerpoint document by pasting figures and writing analyses.
 
-Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src` to compute, plot and characterize the position error in the East/North/Up frame.  
+Use the functions `compute_enu_pos_error`, `plot_enu_error` and `plot_enu_error_cdf` from the module `src/helpers.py` to compute, plot and characterize the position error in the East/North/Up frame.  
 Use the function `helpers.analyze_results` to display various statistics on a `results` dataframe, and to compute the accuracy score for this solution.
 
 ❓ **Questions to Answer**: Compare the RTK solutions to the other. How would you characterize the improvement?
